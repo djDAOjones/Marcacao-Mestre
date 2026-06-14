@@ -169,23 +169,3 @@ function readVariableLength(data: DataView, offset: number): { value: number; by
   
   return { value, bytesRead };
 }
-
-export function getBpmAtTime(beatMap: BeatMap, timeSeconds: number): number {
-  let bpm = beatMap.tempoEvents[0]?.bpm ?? 120;
-  
-  for (const event of beatMap.tempoEvents) {
-    if (event.timeSeconds <= timeSeconds) {
-      bpm = event.bpm;
-    } else {
-      break;
-    }
-  }
-  
-  return bpm;
-}
-
-export function getBarDuration(beatMap: BeatMap, bpm: number): number {
-  const beatsPerBar = beatMap.timeSignature.numerator;
-  const secondsPerBeat = 60 / bpm;
-  return beatsPerBar * secondsPerBeat;
-}

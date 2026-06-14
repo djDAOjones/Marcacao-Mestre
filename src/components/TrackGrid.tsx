@@ -99,14 +99,20 @@ export function TrackGrid({
   onDoubleClick,
   onTripleClick,
 }: TrackGridProps) {
-  // Stable callback refs — prevents new function identity per render,
-  // so React.memo on TrackButton can skip re-renders.
+  // Keep the latest click handlers in refs, then expose them through stable
+  // useCallback identities. TrackButton receives the *same* function objects on
+  // every render (so its React.memo holds), but they always call the latest
+  // props. Each button passes its own `track` into the handler.
   const singleClickRef = useRef(onSingleClick);
   singleClickRef.current = onSingleClick;
   const doubleClickRef = useRef(onDoubleClick);
   doubleClickRef.current = onDoubleClick;
   const tripleClickRef = useRef(onTripleClick);
   tripleClickRef.current = onTripleClick;
+
+  const handleSingle = useCallback((track: Track) => singleClickRef.current(track), []);
+  const handleDouble = useCallback((track: Track) => doubleClickRef.current(track), []);
+  const handleTriple = useCallback((track: Track) => tripleClickRef.current(track), []);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const [containerHeight, setContainerHeight] = useState(600);
@@ -196,9 +202,9 @@ export function TrackGrid({
                   track={track}
                   state={getTrackState(track)}
                   height={buttonHeight}
-                  onSingleClick={() => singleClickRef.current(track)}
-                  onDoubleClick={() => doubleClickRef.current(track)}
-                  onTripleClick={() => tripleClickRef.current(track)}
+                  onSingleClick={handleSingle}
+                  onDoubleClick={handleDouble}
+                  onTripleClick={handleTriple}
                 />
               </div>
             ))}

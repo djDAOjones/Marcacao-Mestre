@@ -54,26 +54,11 @@ export function QueuePanel({
   const [exitingIds, setExitingIds] = useState<Set<string>>(new Set());
   const exitTimers = useRef<Map<string, number>>(new Map());
 
-  // --- Track previous queue IDs for detecting auto-removed items ---
-  const prevQueueIds = useRef<Set<string>>(new Set());
-
-  // Detect items that disappeared from the queue (auto-removed by engine, e.g. track completed)
-  useEffect(() => {
-    const currentIds = new Set(queue.map(q => q.id));
-    // Items that were in the previous queue but not in current (and not already exiting)
-    prevQueueIds.current.forEach(id => {
-      if (!currentIds.has(id) && !exitingIds.has(id)) {
-        // Item was auto-removed — nothing to animate since it's already gone from the array
-        // The visual shift is handled by CSS transition on remaining items
-      }
-    });
-    prevQueueIds.current = currentIds;
-  }, [queue, exitingIds]);
-
   // Cleanup timers on unmount
   useEffect(() => {
+    const timers = exitTimers.current;
     return () => {
-      exitTimers.current.forEach(timer => clearTimeout(timer));
+      timers.forEach(timer => clearTimeout(timer));
     };
   }, []);
 

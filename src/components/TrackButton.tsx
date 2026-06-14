@@ -8,9 +8,15 @@ interface TrackButtonProps {
   state: TrackState;
   /** Dynamic button height (px) from liquid grid layout. Falls back to 72px if omitted. */
   height?: number;
-  onSingleClick: () => void;
-  onDoubleClick: () => void;
-  onTripleClick: () => void;
+  /**
+   * Click handlers receive the track so the parent can pass *stable* callback
+   * identities (one per grid, not one per render). That keeps `React.memo`
+   * effective — buttons only re-render when their own state/height changes,
+   * not on every 15fps transport poll.
+   */
+  onSingleClick: (track: Track) => void;
+  onDoubleClick: (track: Track) => void;
+  onTripleClick: (track: Track) => void;
 }
 
 /**
@@ -38,9 +44,9 @@ const stateAriaLabels: Record<TrackState, string> = {
 export const TrackButton = memo(function TrackButton({ track, state, height, onSingleClick, onDoubleClick, onTripleClick }: TrackButtonProps) {
   const handleClick = useMultiClick({
     delay: 300,
-    onSingleClick,
-    onDoubleClick,
-    onTripleClick,
+    onSingleClick: () => onSingleClick(track),
+    onDoubleClick: () => onDoubleClick(track),
+    onTripleClick: () => onTripleClick(track),
   });
 
   const bpm = Math.round(getTrackBpm(track));
