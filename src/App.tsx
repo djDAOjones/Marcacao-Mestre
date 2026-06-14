@@ -7,6 +7,7 @@ import { HelpModal, useFirstVisitHelp } from './components/HelpModal';
 import { ToastContainer, useToast } from './components/Toast';
 import { ResolutionWarning } from './components/ResolutionWarning';
 import { TransportBar } from './components/TransportBar';
+import { DiagnosticsButton } from './components/DiagnosticsButton';
 import { dualDeckEngine, type TransportState } from './lib/dualDeckEngine';
 import {
   saveSession,
@@ -16,6 +17,9 @@ import {
 } from './lib/sessionPersistence';
 import type { Library, Track, AppSettings } from './types';
 import { getNativeBpm } from './lib/beatScheduler';
+import { createLogger } from './lib/logger';
+
+const log = createLogger('App');
 
 const DEFAULT_SETTINGS: AppSettings = {
   transitionMode: 'mix',
@@ -123,7 +127,7 @@ function App() {
       }
 
       if (nextTrack) {
-        console.log(`[App] Auto-advance (${mode}): queuing "${nextTrack.name}"`);
+        log.debug(`Auto-advance (${mode}): queuing "${nextTrack.name}"`);
         dualDeckEngine.addToQueue(nextTrack, 'end');
       }
     });
@@ -145,7 +149,7 @@ function App() {
         for (const item of saved.queue) {
           dualDeckEngine.addToQueue(item.track, 'end');
         }
-        console.log(`[App] Restored ${saved.queue.length} queued tracks from session`);
+        log.info(`Restored ${saved.queue.length} queued tracks from session`);
       }
     }
   }, []);
@@ -160,7 +164,7 @@ function App() {
         dualDeckEngine.addToQueue(track, 'end');
       }
     } catch (err) {
-      console.error('Failed to handle track:', err);
+      log.error('Failed to play track', err);
       pushToast('error', `Failed to play track: ${err instanceof Error ? err.message : 'unknown error'}`);
     }
   }, [transportState.phase, pushToast]);
@@ -175,7 +179,7 @@ function App() {
         dualDeckEngine.addToQueue(track, 'next');
       }
     } catch (err) {
-      console.error('Failed to handle track:', err);
+      log.error('Failed to queue track', err);
       pushToast('error', `Failed to queue track: ${err instanceof Error ? err.message : 'unknown error'}`);
     }
   }, [transportState.phase, pushToast]);
@@ -186,7 +190,7 @@ function App() {
       await dualDeckEngine.resume();
       await dualDeckEngine.mixTrackImmediately(track);
     } catch (err) {
-      console.error('Failed to handle track:', err);
+      log.error('Failed to mix track', err);
       pushToast('error', `Failed to mix track: ${err instanceof Error ? err.message : 'unknown error'}`);
     }
   }, [pushToast]);
@@ -241,23 +245,30 @@ function App() {
     lastCurrentTrackIdRef.current = currentId;
   }, [transportState.currentTrack]);
 
-  // Debounced save of queue + history whenever they change
+  // Debounced save of queue + history whenever they change.
+  //
+  // getTransportState() returns a fresh `queue` array on every ~15fps poll, so
+  // depending on `transportState.queue` directly would re-run this effect every
+  // 66ms and clear the 500ms debounce timer before it could ever fire — meaning
+  // the session was effectively never saved. Depend on stable primitives (a
+  // queue signature + current-track id) and read the live values through a ref
+  // when the timer fires.
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const queueRef = useRef(transportState.queue);
+  queueRef.current = transportState.queue;
+  const currentTrackId = transportState.currentTrack?.id ?? null;
+  const queueSignature = transportState.queue.map(q => q.id).join('|');
+
   useEffect(() => {
     if (!library) return;
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     saveTimerRef.current = setTimeout(() => {
-      saveSession(
-        library.id,
-        transportState.queue,
-        transportState.currentTrack?.id ?? null,
-        playHistory,
-      );
+      saveSession(library.id, queueRef.current, currentTrackId, playHistory);
     }, 500);
     return () => {
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     };
-  }, [library, transportState.queue, transportState.currentTrack, playHistory]);
+  }, [library, queueSignature, currentTrackId, playHistory]);
 
   // Derive queued track IDs for highlighting in the grid (memoised to avoid new array every poll tick)
   const queuedTrackIds = useMemo(
@@ -291,6 +302,7 @@ function App() {
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
       <HelpModal isOpen={isHelpOpen} onClose={handleCloseHelp} />
       <div className="fixed bottom-2 right-2 flex items-center gap-2 z-50">
+        <DiagnosticsButton view="player" onNotify={pushToast} />
         <button
           onClick={() => setIsHelpOpen(true)}
           aria-label="Help"
