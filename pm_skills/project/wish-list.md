@@ -18,5 +18,4 @@
 
 ## Open
 
-<!-- Append captured ideas below, one bullet each. Delete this comment once
-     you add the first real item. -->
+- midiParser multi-track offset bug: `offset += 8 + getTrackLength(...)` reads the wrong offset between tracks; harmless for single-track format-0 (what Logic exports) but would misparse format-1 multi-track files. Needs real multi-track fixtures to fix safely. — (from: 2026-06-14 code-review pass)
