@@ -1,0 +1,67 @@
+# File Map
+
+<!-- Add entries as files are created. One line per file. -->
+<!-- Format: path — role or responsibility -->
+<!-- Update when files are created, renamed, or deleted. -->
+<!-- Hot whole-file read. See AGENTS.md → "Memory size budgets" for limits. -->
+<!-- Map roles, not history. Move batch notes and change history to decision-log.md. -->
+
+## Entry point
+
+- `index.html` — HTML shell; mounts `#root`.
+- `src/main.tsx` — React root; renders `App`, registers the service worker.
+- `src/App.tsx` — root component; wires UI to `dualDeckEngine`, polls
+  transport state, owns settings + session persistence wiring.
+
+## Core modules
+
+- `src/lib/dualDeckEngine.ts` — singleton audio orchestrator (init,
+  scheduler, transitions, transport state, auto-advance).
+- `src/lib/deck.ts` — single deck (×2) via SoundTouch `PitchShifter`.
+- `src/lib/beatScheduler.ts` — pure beat/bar math from a `BeatMap`.
+- `src/lib/queueManager.ts` — pure queue CRUD; no audio deps.
+- `src/lib/midiParser.ts` — MIDI tempo track → `BeatMap`.
+- `src/lib/zipLoader.ts` — ZIP extract + manifest/MIDI parse + store.
+- `src/lib/audioBlobCache.ts` — IndexedDB raw MP3 blob store.
+- `src/lib/db.ts` — Dexie schema (track + library metadata).
+- `src/lib/sessionPersistence.ts` — queue + history in localStorage.
+- `src/lib/tempoGrouping.ts` — group tracks into BPM rows.
+- `src/types/index.ts` — shared data model.
+
+## UI
+
+- `src/components/ControlBar.tsx` — transport status + live controls.
+- `src/components/TrackGrid.tsx` / `TrackButton.tsx` — BPM-grouped grid.
+- `src/components/QueuePanel.tsx` — upcoming queue + play history.
+- `src/components/TransportBar.tsx` — bottom progress / scrub bar.
+- `src/components/LibraryUpload.tsx` — ZIP upload / drag-drop.
+- `src/components/HelpModal.tsx` — first-visit help + controls guide.
+- `src/components/Toast.tsx` — transient status/error notifications.
+- `src/components/ResolutionWarning.tsx` — min-resolution / orientation notice.
+- `src/hooks/useMultiClick.ts` — single/double/triple click detection.
+- `src/hooks/useTheme.ts` — light/dark theme toggle.
+
+## Styles and tokens
+
+- `src/index.css` — Tailwind layers + `--cap-*` design tokens (light/dark).
+- `tailwind.config.js` — maps `--cap-*` vars to `cap.*` Tailwind colours.
+- `postcss.config.js` — Tailwind + autoprefixer.
+
+## Config and constants
+
+- `version.json` — `major.minor.build`; injected via Vite `define`.
+- `src/types/soundtouchjs.d.ts`, `src/vite-env.d.ts` — type shims.
+- `public/manifest.json` — PWA manifest. `public/sw.js` — service worker.
+
+## Tests
+
+- None yet. See backlog `MM-1`.
+
+## Build and tooling
+
+- `vite.config.ts` — Vite config (base `/Marcacao-Mestre/`, version inject).
+- `tsconfig.json` — TypeScript config.
+- `restart-dev.sh` — kill + restart Vite dev server.
+- `rebuild.sh` — clear caches, bump build number, build, restart.
+- `deploy.sh` — build, commit, push (triggers GitHub Actions deploy).
+- `.github/workflows/deploy.yml` — GitHub Pages deploy pipeline.

@@ -41,3 +41,41 @@ Marcação Mestre is a web-based DJ app created specifically for Capoeira music,
 ## Need Help?
 
 Click the "?" icon in the application to view detailed help and keyboard shortcuts.
+
+---
+
+## For developers
+
+Marcação Mestre is a client-side React + TypeScript PWA built with Vite. All
+audio and beat maps are stored locally (IndexedDB + localStorage); there is
+no backend.
+
+### Run
+
+- Install: `npm install`
+- Dev: `npm run dev` → `http://localhost:5173/Marcacao-Mestre/`
+  (note the `/Marcacao-Mestre/` base path)
+- Build: `npm run build` → `dist/`
+- Preview: `npm run preview`
+
+### Key infrastructure
+
+- `src/lib/dualDeckEngine.ts` — singleton audio engine (two decks, scheduler,
+  transitions); the UI polls its transport state.
+- `src/lib/deck.ts` — SoundTouch-backed playback (pitch-preserving tempo).
+- `src/lib/audioBlobCache.ts` / `db.ts` — IndexedDB audio blobs + metadata.
+- `src/lib/midiParser.ts` / `zipLoader.ts` — ZIP + MIDI beat-map ingestion.
+
+### Invariants (do not break)
+
+- Pitch is always preserved on tempo change (go through SoundTouch).
+- Transitions quantise to a downbeat/bar from the MIDI beat map.
+- Audio blobs stay in IndexedDB, decoded one at a time (iPad 5 ~1 GB budget).
+- The engine owns transport state; the UI never forks it.
+
+### Project memory
+
+This repo uses the **pm-skills** framework. Before non-trivial work, read
+`AGENTS.md`, `pm_skills/project/brief.md`, `architecture.md`, and the active
+`backlog.md`. Build/deploy rules are in `DEV-INFRASTRUCTURE.md`; UI rules in
+`UI-STANDARDS.md`.
