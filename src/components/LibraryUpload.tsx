@@ -2,7 +2,10 @@ import { useState, useRef, useCallback } from 'react';
 import { Upload, Loader2, AlertCircle } from 'lucide-react';
 import { loadZipLibrary } from '../lib/zipLoader';
 import { saveLibrary } from '../lib/db';
+import { createLogger } from '../lib/logger';
 import type { Library, Track } from '../types';
+
+const log = createLogger('LibraryUpload');
 
 interface LibraryUploadProps {
   onLibraryLoaded: (library: Library, tracks: Track[]) => void;
@@ -34,7 +37,7 @@ export function LibraryUpload({ onLibraryLoaded }: LibraryUploadProps) {
       await saveLibrary(library, tracks);
       onLibraryLoaded(library, tracks);
     } catch (err) {
-      console.error('[LibraryUpload] Demo library error:', err);
+      log.error('Demo library error', err);
       setError(err instanceof Error ? err.message : 'Failed to load demo library');
     } finally {
       setIsLoading(false);

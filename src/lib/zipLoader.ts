@@ -1,7 +1,10 @@
 import JSZip from 'jszip';
 import { parseMidi } from './midiParser';
 import { storeBlobBatch } from './audioBlobCache';
+import { createLogger } from './logger';
 import type { Manifest, Track, Library, BeatMap } from '../types';
+
+const log = createLogger('zipLoader');
 
 /** crypto.randomUUID polyfill for Safari < 15.4 / insecure contexts */
 function generateId(): string {
@@ -198,13 +201,13 @@ async function getAudioDuration(blob: Blob, beatMap?: BeatMap): Promise<number> 
     if (beatMap && beatMap.tempoEvents.length > 0) {
       const lastEvent = beatMap.tempoEvents[beatMap.tempoEvents.length - 1];
       if (lastEvent.timeSeconds > 0) {
-        console.warn('[zipLoader] getAudioDuration timed out, using beatmap estimate');
+        log.warn('getAudioDuration timed out, using beatmap estimate');
         return lastEvent.timeSeconds + 30; // rough estimate: last tempo marker + buffer
       }
     }
     // Final fallback: estimate from blob size (rough: ~16kB/s for mp3 at 128kbps)
     const estimated = blob.size / 16000;
-    console.warn(`[zipLoader] getAudioDuration fallback: ${estimated.toFixed(1)}s from blob size`);
+    log.warn(`getAudioDuration fallback: ${estimated.toFixed(1)}s from blob size`);
     return estimated;
   }
 }

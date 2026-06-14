@@ -21,6 +21,9 @@ import { Deck } from './deck';
 import { QueueManager } from './queueManager';
 import { getNextDownbeat, getNativeBpm, type BeatPosition } from './beatScheduler';
 import { getBlob } from './audioBlobCache';
+import { createLogger } from './logger';
+
+const log = createLogger('DualDeck');
 
 // =============================================================================
 // Types
@@ -248,7 +251,7 @@ class DualDeckEngine {
             const nextDownbeat = getNextDownbeat(beatMap, currentTime, activeDeck.getEffectiveBpm());
             const bufferDelta = nextDownbeat.timeSeconds - currentTime;
             this.pendingMixTime = now + bufferDelta / rate;
-            console.log(`[DualDeck] Immediate mix at next downbeat in ${(bufferDelta / rate).toFixed(2)}s`);
+            log.debug(`Immediate mix at next downbeat in ${(bufferDelta / rate).toFixed(2)}s`);
           } else {
             this.pendingMixTime = now + 0.1;
           }
@@ -264,7 +267,7 @@ class DualDeckEngine {
           
           // Safety: don't schedule if duration looks invalid
           if (duration <= 0 || !Number.isFinite(duration) || !Number.isFinite(nativeBpm) || nativeBpm <= 0) {
-            console.warn(`[DualDeck] Skipping mix schedule: invalid duration=${duration} or bpm=${nativeBpm}`);
+            log.warn(`Skipping mix schedule: invalid duration=${duration} or bpm=${nativeBpm}`);
             return;
           }
           
@@ -279,19 +282,19 @@ class DualDeckEngine {
             } else {
               this.pendingMixTime = now + 0.1;
             }
-            console.log(`[DualDeck] Track near end — mix starting shortly`);
+            log.debug(`Track near end — mix starting shortly`);
           } else {
             // Schedule mix 2 bars before end
             const bufferDelta = mixStartTrackTime - currentTime;
             this.pendingMixTime = now + bufferDelta / rate;
-            console.log(`[DualDeck] Mix scheduled ${(bufferDelta / rate).toFixed(1)}s from now (2 bars before end, duration=${duration.toFixed(1)}s, currentTime=${currentTime.toFixed(1)}s)`);
+            log.debug(`Mix scheduled ${(bufferDelta / rate).toFixed(1)}s from now (2 bars before end, duration=${duration.toFixed(1)}s, currentTime=${currentTime.toFixed(1)}s)`);
           }
         }
       }
       
       // Check if it's time to start the mix
       if (this.pendingMixTime !== null && now >= this.pendingMixTime - 0.01) {
-        console.log('[DualDeck] Starting mix now');
+        log.debug('Starting mix now');
         this.pendingMixTime = null;
         this.forceImmediateMix = false;
         this.startMix();
@@ -309,7 +312,7 @@ class DualDeckEngine {
     const inactiveDeck = this.getInactiveDeck();
     
     if (!activeDeck || !inactiveDeck || !this.queueManager.getActiveItem() || !this.audioContext) {
-      console.warn('[DualDeck] startMix aborted - missing deck or track');
+      log.warn('startMix aborted - missing deck or track');
       return;
     }
     
@@ -338,7 +341,7 @@ class DualDeckEngine {
     const mixBars = this.config.mixBars;
     this.mixDuration = barDuration * mixBars;
     
-    console.log(`[DualDeck] MIX starting: ${mixBars} bars = ${this.mixDuration.toFixed(2)}s at ${bpm.toFixed(1)} BPM`);
+    log.debug(`MIX starting: ${mixBars} bars = ${this.mixDuration.toFixed(2)}s at ${bpm.toFixed(1)} BPM`);
     this.mixStartTime = this.audioContext.currentTime;
     
     // Start incoming deck at zero volume for crossfade
@@ -348,7 +351,7 @@ class DualDeckEngine {
     activeDeck.setState('fading-out');
     
     this.phase = 'mixing';
-    console.log(`[DualDeck] Phase -> mixing, incoming track: ${this.queueManager.getActiveItem()!.track.name}`);
+    log.debug(`Phase -> mixing, incoming track: ${this.queueManager.getActiveItem()!.track.name}`);
   }
 
   /** Execute bar-aligned CUT transition with 1-beat musical fade */
@@ -367,11 +370,11 @@ class DualDeckEngine {
     if (this.config.fixTempo) {
       const playbackRate = this.targetBpm / incomingNativeBpm;
       inactiveDeck.setPlaybackRate(playbackRate);
-      console.log(`[DualDeck] CUT to: ${activeItem.track.name} (fixed at ${this.targetBpm.toFixed(1)} BPM, fade ${(beatDuration * 1000).toFixed(0)}ms)`);
+      log.debug(`CUT to: ${activeItem.track.name} (fixed at ${this.targetBpm.toFixed(1)} BPM, fade ${(beatDuration * 1000).toFixed(0)}ms)`);
     } else {
       inactiveDeck.setPlaybackRate(1);
       this.targetBpm = incomingNativeBpm;
-      console.log(`[DualDeck] CUT to: ${activeItem.track.name} (native ${incomingNativeBpm.toFixed(1)} BPM, fade ${(beatDuration * 1000).toFixed(0)}ms)`);
+      log.debug(`CUT to: ${activeItem.track.name} (native ${incomingNativeBpm.toFixed(1)} BPM, fade ${(beatDuration * 1000).toFixed(0)}ms)`);
     }
     
     // Incoming: start at zero, ramp to full in 20ms (click-free)
@@ -418,7 +421,7 @@ class DualDeckEngine {
     this.phase = 'playing';
     this.forceImmediateMix = false;
     this.autoAdvanceRequested = false; // Allow auto-advance for the new track
-    console.log(`[DualDeck] Mix complete, now playing: ${this.getActiveDeck()?.getTrack()?.name}`);
+    log.debug(`Mix complete, now playing: ${this.getActiveDeck()?.getTrack()?.name}`);
     this.queueManager.clearActiveItem();
     this.mixDuration = 0;
     this.advanceQueue();
@@ -449,7 +452,7 @@ class DualDeckEngine {
       this.queueManager.setActiveItem(item);
       this.pendingMixTime = null;
       this.phase = 'queued';
-      console.log(`[DualDeck] Next track ready: ${item.track.name}`);
+      log.debug(`Next track ready: ${item.track.name}`);
     } finally {
       this.preparingQueueItem = false;
     }
@@ -464,44 +467,44 @@ class DualDeckEngine {
    * Called by App on single-click.
    */
   async loadAndPlayTrack(track: Track): Promise<void> {
-    console.log(`[DualDeck] loadAndPlayTrack called: ${track.name}`);
-    console.log(`[DualDeck] Current phase: ${this.phase}, audioContext: ${!!this.audioContext}`);
+    log.debug(`loadAndPlayTrack called: ${track.name}`);
+    log.debug(`Current phase: ${this.phase}, audioContext: ${!!this.audioContext}`);
     
     if (!this.audioContext) await this.init();
     
     const activeDeck = this.getActiveDeck();
     const isPlaying = activeDeck?.isPlaying() ?? false;
-    console.log(`[DualDeck] Active deck playing: ${isPlaying}`);
+    log.debug(`Active deck playing: ${isPlaying}`);
     
     // If deck is playing, queue for crossfade transition
     if (isPlaying) {
-      console.log(`[DualDeck] -> queueTrack for transition (deck is playing)`);
+      log.debug(`-> queueTrack for transition (deck is playing)`);
       await this.queueTrack(track);
       return;
     }
     
     // Nothing playing, start immediately
-    console.log(`[DualDeck] -> playTrackImmediately (nothing playing)`);
+    log.debug(`-> playTrackImmediately (nothing playing)`);
     await this.playTrackImmediately(track);
   }
 
   private async playTrackImmediately(track: Track): Promise<void> {
-    console.log(`[DualDeck] playTrackImmediately: ${track.name}`);
+    log.debug(`playTrackImmediately: ${track.name}`);
     const deck = this.getActiveDeck();
     if (!deck) {
-      console.warn('[DualDeck] No active deck available');
+      log.warn('No active deck available');
       return;
     }
     
     const blob = await this.fetchBlob(track);
     await deck.loadTrack(track, blob);
-    console.log(`[DualDeck] Track loaded into deck`);
+    log.debug(`Track loaded into deck`);
     
     // Respect tempo lock: if fixTempo is ON, stretch to targetBpm
     if (this.config.fixTempo) {
       const nativeBpm = getNativeBpm(track.beatMap);
       deck.setPlaybackRate(this.targetBpm / nativeBpm);
-      console.log(`[DualDeck] Playing at locked ${this.targetBpm.toFixed(1)} BPM (native ${nativeBpm.toFixed(1)})`);
+      log.debug(`Playing at locked ${this.targetBpm.toFixed(1)} BPM (native ${nativeBpm.toFixed(1)})`);
     } else {
       deck.setPlaybackRate(1);
       this.targetBpm = getNativeBpm(track.beatMap);
@@ -522,7 +525,7 @@ class DualDeckEngine {
   addToQueue(track: Track, position: 'end' | 'next' = 'end'): void {
     const config = { transitionMode: this.config.transitionMode, targetBpm: this.targetBpm };
     this.queueManager.add(track, position, config);
-    console.log(`[DualDeck] Track added to queue (${position}): ${track.name}`);
+    log.debug(`Track added to queue (${position}): ${track.name}`);
     
     // If nothing is being prepared, start loading the first queued item
     if (!this.queueManager.getActiveItem() && this.phase === 'playing') {
@@ -553,7 +556,7 @@ class DualDeckEngine {
     const queueItem = this.queueManager.createItem(track, config);
     await this.prepareQueueItem(queueItem);
     this.forceImmediateMix = true;
-    console.log(`[DualDeck] Immediate mix queued: ${track.name} (queue preserved, ${this.queueManager.length} remaining)`);
+    log.debug(`Immediate mix queued: ${track.name} (queue preserved, ${this.queueManager.length} remaining)`);
   }
 
   /** Queue a track for immediate transition (used by loadAndPlayTrack) */
@@ -565,7 +568,7 @@ class DualDeckEngine {
     const queueItem = this.queueManager.createItem(track, config);
     await this.prepareQueueItem(queueItem);
     this.forceImmediateMix = true;
-    console.log(`[DualDeck] Track queued for immediate transition: ${track.name}`);
+    log.debug(`Track queued for immediate transition: ${track.name}`);
   }
 
   /** Push the current active item back to the front of the queue (preserves queue on interrupt) */
@@ -588,7 +591,7 @@ class DualDeckEngine {
   removeFromQueue(itemId: string): void {
     const removed = this.queueManager.remove(itemId);
     if (removed) {
-      console.log(`[DualDeck] Removed from queue: ${removed.track.name}`);
+      log.debug(`Removed from queue: ${removed.track.name}`);
     }
   }
 
@@ -611,7 +614,7 @@ class DualDeckEngine {
     if (this.phase === 'queued') {
       this.phase = 'playing';
     }
-    console.log('[DualDeck] Queue cleared');
+    log.debug('Queue cleared');
   }
 
   // ===========================================================================
@@ -630,7 +633,7 @@ class DualDeckEngine {
     this.autoAdvanceRequested = false;
     this.preparingQueueItem = false;
     this.isPausedByUser = false;
-    console.log('[DualDeck] Stopped');
+    log.debug('Stopped');
   }
 
   // ===========================================================================
@@ -660,7 +663,7 @@ class DualDeckEngine {
       timeConstant
     );
     
-    console.log(`[DualDeck] Duck ${enabled ? 'ON' : 'OFF'}: volume=${targetGain}, EQ=${targetEqGain}dB`);
+    log.debug(`Duck ${enabled ? 'ON' : 'OFF'}: volume=${targetGain}, EQ=${targetEqGain}dB`);
   }
 
   // ===========================================================================
@@ -681,11 +684,11 @@ class DualDeckEngine {
    */
   private async fetchBlob(track: Track): Promise<Blob> {
     if (!this.libraryId) {
-      throw new Error('[DualDeck] No library ID set — call setLibraryId() first');
+      throw new Error('No library ID set — call setLibraryId() first');
     }
     const blob = await getBlob(this.libraryId, track.id);
     if (!blob) {
-      throw new Error(`[DualDeck] Audio blob not found for "${track.name}" (id: ${track.id})`);
+      throw new Error(`Audio blob not found for "${track.name}" (id: ${track.id})`);
     }
     return blob;
   }
@@ -758,7 +761,7 @@ class DualDeckEngine {
 
   setFixTempo(enabled: boolean): void {
     this.config.fixTempo = enabled;
-    console.log(`[DualDeck] Fix Tempo ${enabled ? 'ON' : 'OFF'}`);
+    log.debug(`Fix Tempo ${enabled ? 'ON' : 'OFF'}`);
     
     // If currently playing and fixTempo just turned on, apply tempo to current track
     const activeDeck = this.getActiveDeck();
@@ -766,12 +769,12 @@ class DualDeckEngine {
       const nativeBpm = activeDeck.getNativeBpm();
       const playbackRate = this.targetBpm / nativeBpm;
       activeDeck.setPlaybackRate(playbackRate);
-      console.log(`[DualDeck] Applied tempo ${this.targetBpm.toFixed(1)} BPM (rate: ${playbackRate.toFixed(3)})`);
+      log.debug(`Applied tempo ${this.targetBpm.toFixed(1)} BPM (rate: ${playbackRate.toFixed(3)})`);
     } else if (!enabled && activeDeck?.isPlaying()) {
       // Fix Tempo OFF: revert to native speed
       activeDeck.setPlaybackRate(1);
       this.targetBpm = activeDeck.getNativeBpm();
-      console.log(`[DualDeck] Reverted to native ${this.targetBpm.toFixed(1)} BPM`);
+      log.debug(`Reverted to native ${this.targetBpm.toFixed(1)} BPM`);
     }
   }
 
@@ -814,7 +817,7 @@ class DualDeckEngine {
       }, this.pauseFadeTime * 1000);
     }
     
-    console.log('[DualDeck] Paused (engine-level)');
+    log.debug('Paused (engine-level)');
   }
 
   /** Resume with 1s rewind and 0.5s fade-up */
@@ -841,7 +844,7 @@ class DualDeckEngine {
     }
     
     this.isPausedByUser = false;
-    console.log(`[DualDeck] Resumed from ${rewindPos.toFixed(2)}s with fade`);
+    log.debug(`Resumed from ${rewindPos.toFixed(2)}s with fade`);
   }
 
   togglePause(): void {
@@ -891,7 +894,7 @@ class DualDeckEngine {
       this.prepareQueueItem(activeItem);
     }
 
-    console.log(`[DualDeck] Rewind: restarted ${activeDeck.getTrack()?.name}`);
+    log.debug(`Rewind: restarted ${activeDeck.getTrack()?.name}`);
   }
 
   /**
@@ -912,12 +915,12 @@ class DualDeckEngine {
       this.pendingMixTime = null;
       this.forceImmediateMix = false;
       this.startMix();
-      console.log('[DualDeck] Next triggered manually');
+      log.debug('Next triggered manually');
     } else if (this.queueManager.length > 0) {
       // Nothing prepared yet — prepare next item and mix at next downbeat
       this.forceImmediateMix = true;
       this.advanceQueue();
-      console.log('[DualDeck] Next: preparing next track, will mix at next downbeat');
+      log.debug('Next: preparing next track, will mix at next downbeat');
     }
   }
 

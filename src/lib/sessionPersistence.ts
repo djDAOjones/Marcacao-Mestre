@@ -11,6 +11,9 @@
  */
 
 import type { Track, QueueItem, QueueItemSettings } from '../types';
+import { createLogger } from './logger';
+
+const log = createLogger('Session');
 
 // ---------------------------------------------------------------------------
 // Types
@@ -82,8 +85,8 @@ export function saveSession(
   try {
     localStorage.setItem(storageKey(libraryId), JSON.stringify(blob));
   } catch (err) {
-    // localStorage full or disabled — fail silently
-    console.warn('[Session] Failed to save session:', err);
+    // localStorage full or disabled — fail silently (still logged for diagnostics)
+    log.warn('Failed to save session', err);
   }
 }
 
@@ -133,7 +136,7 @@ export function restoreSession(
       history: blob.history ?? [],
     };
   } catch (err) {
-    console.warn('[Session] Failed to restore session:', err);
+    log.warn('Failed to restore session', err);
     return null;
   }
 }
