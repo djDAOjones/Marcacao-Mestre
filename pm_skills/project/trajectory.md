@@ -17,6 +17,27 @@
      moves the oldest phases to archive/trajectory/trajectory-NNNN-<range>.md and
      adds a row to archive/INDEX.md. Archives are append-only; never rewrite. -->
 
+## Phase 1 — Code-quality hardening (2026-06-14)
+
+Outcome: first agent-driven improvement pass on the v0.1.x baseline — added
+the missing test/lint safety net and the self-explaining-runtime plumbing, plus
+two latent bug fixes. All green: 53 tests, 0 lint errors, production build.
+
+- MM-1 — Vitest + 53 unit tests over the pure modules (`beatScheduler`,
+  `queueManager`, `midiParser`, `tempoGrouping`, `sessionPersistence`,
+  `logger`); dedicated `vitest.config.ts`.
+- MM-2 — single structured logger (`src/lib/logger.ts`): scoped loggers,
+  250-entry ring buffer, global error/rejection capture; all `console.*`
+  routed through it and guarded by an `no-console` lint rule.
+- MM-3 — dev-only redacted "copy diagnostics" button wired to the toast system.
+- Tooling — added the `eslint.config.js` the `lint` script already assumed.
+- Bugfix — session save now actually persists (debounce no longer reset by the
+  15fps poll); `TrackButton` `React.memo` restored (stable grid callbacks).
+- Cleanup — removed dead exports in `midiParser`, a no-op effect in
+  `QueuePanel`, and a stale ref-in-cleanup warning.
+
+See decision-log 2026-06-14 (two entries) for the why.
+
 ## Phase 0 — Pre-pm-skills baseline (v0.1.17, 2026-06-14)
 
 The app was already built before pm-skills was installed. Shipped surface at

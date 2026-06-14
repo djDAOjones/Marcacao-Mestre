@@ -16,19 +16,9 @@
 
 ### Current milestone — stabilise & align with pm-skills
 
-- [ ] **MM-1 Stand up a test runner** [spike]
-  Intent: add Vitest and cover the pure modules first.
-  Done when: `npm test` runs and tests `beatScheduler` downbeat math,
-  `queueManager` CRUD, and `midiParser` happy/empty/error.
-- [ ] **MM-2 Structured diagnostic logger**
-  Intent: replace scattered `console.log` with one logger + bounded ring
-  buffer + global `error`/`unhandledrejection` capture.
-  Done when: notable runtime events route through it; uncaught errors land
-  in the buffer. (AGENTS.md → "Self-explaining runtime".)
-- [ ] **MM-3 Dev-only copy-diagnostics affordance**
-  Intent: a redacted "copy diagnostics" control per UI-STANDARDS.
-  Done when: a dev-only button copies a redacted bundle (version, view,
-  recent logs, errors) with copy feedback.
+<!-- MM-1 (Vitest), MM-2 (logger), MM-3 (diagnostics) shipped 2026-06-14;
+     see trajectory Phase 1 + decision-log. -->
+
 - [ ] Consolidate deploy — remove or document the redundant `npm run deploy`
   (gh-pages) path vs the GitHub Actions workflow.
 

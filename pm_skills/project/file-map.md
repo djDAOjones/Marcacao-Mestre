@@ -26,6 +26,8 @@
 - `src/lib/db.ts` — Dexie schema (track + library metadata).
 - `src/lib/sessionPersistence.ts` — queue + history in localStorage.
 - `src/lib/tempoGrouping.ts` — group tracks into BPM rows.
+- `src/lib/logger.ts` — single diagnostic sink: scoped loggers, 250-entry
+  ring buffer, global error capture, redacted diagnostics snapshot.
 - `src/types/index.ts` — shared data model.
 
 ## UI
@@ -38,6 +40,7 @@
 - `src/components/HelpModal.tsx` — first-visit help + controls guide.
 - `src/components/Toast.tsx` — transient status/error notifications.
 - `src/components/ResolutionWarning.tsx` — min-resolution / orientation notice.
+- `src/components/DiagnosticsButton.tsx` — dev-only redacted copy-diagnostics control.
 - `src/hooks/useMultiClick.ts` — single/double/triple click detection.
 - `src/hooks/useTheme.ts` — light/dark theme toggle.
 
@@ -55,11 +58,16 @@
 
 ## Tests
 
-- None yet. See backlog `MM-1`.
+- `vitest.config.ts` — dedicated minimal Vitest config (node env, no `base`
+  or React plugin — avoids a vite-node hang on this space-containing path).
+- `src/test/factories.ts` — builders for `BeatMap` / `Track` / `QueueItem`.
+- `src/lib/*.test.ts` — unit suites for the pure modules: `beatScheduler`,
+  `queueManager`, `midiParser`, `tempoGrouping`, `sessionPersistence`, `logger`.
 
 ## Build and tooling
 
 - `vite.config.ts` — Vite config (base `/Marcacao-Mestre/`, version inject).
+- `eslint.config.js` — ESLint flat config (TS + react-hooks/refresh, `no-console`).
 - `tsconfig.json` — TypeScript config.
 - `restart-dev.sh` — kill + restart Vite dev server.
 - `rebuild.sh` — clear caches, bump build number, build, restart.
