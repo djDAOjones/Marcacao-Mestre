@@ -59,7 +59,9 @@ export async function loadTrackBlob(url: string): Promise<Blob> {
     if (hit) return hit.blob();
   }
 
-  const response = await fetch(url);
+  // 'no-cache' checks with the server, so a replaced track (after a
+  // TRACKS_VERSION bump) is never served from the browser's HTTP cache.
+  const response = await fetch(url, { cache: 'no-cache' });
   if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`);
 
   if (cache) {

@@ -16,7 +16,7 @@ export interface Song {
 }
 
 /** Bump when any track file changes, to refresh every device's offline copy. */
-export const TRACKS_VERSION = 1;
+export const TRACKS_VERSION = 2; // 2: leading silence trimmed (2026-11-27)
 
 export const SONGS: Song[] = [
   { number: 1, title: 'It Was On A Starry Night', file: '1-it-was-on-a-starry-night.mp3' },
