@@ -2,14 +2,21 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
+import CueApp from './cue/CueApp.tsx'
 import { createLogger, installGlobalErrorHandlers } from './lib/logger'
 
 // Funnel uncaught errors + promise rejections into the diagnostic logger.
 installGlobalErrorHandlers();
 
-createRoot(document.getElementById('root')!).render(
+// Which app this build is (set per build mode in vite.config.ts).
+const isCueApp = import.meta.env.VITE_APP_VARIANT === 'carnarvon';
+const Root = isCueApp ? CueApp : App;
+const rootElement = document.getElementById('root')!;
+if (isCueApp) rootElement.classList.add('cue-root');
+
+createRoot(rootElement).render(
   <StrictMode>
-    <App />
+    <Root />
   </StrictMode>,
 )
 

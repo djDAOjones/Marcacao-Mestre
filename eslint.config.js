@@ -12,7 +12,8 @@ import tseslint from 'typescript-eslint';
  *     react-hooks rules, and the react-refresh guard.
  *   - Node-context config files (vite/vitest/tailwind/postcss/eslint): Node
  *     globals so `__dirname`/`process` are not flagged.
- *   - Service worker (`public/sw.js`): service-worker + browser globals.
+ *   - Service workers (`public/sw.js` and each app variant's sw.js under
+ *     `variants/`): service-worker + browser globals.
  */
 export default tseslint.config(
   { ignores: ['dist', 'node_modules', 'pm_skills'] },
@@ -61,7 +62,7 @@ export default tseslint.config(
 
   // ── Service worker (browser worker context, plain JS) ─────────────────────
   {
-    files: ['public/sw.js'],
+    files: ['public/sw.js', 'variants/*/public/sw.js'],
     extends: [js.configs.recommended],
     languageOptions: {
       globals: { ...globals.serviceworker, ...globals.browser },

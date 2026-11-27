@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="64" fill="#6D213C"/>
+  <path d="M256 72 l22 46 50 6 -37 34 10 50 -45 -25 -45 25 10 -50 -37 -34 50 -6 z" fill="#C9A227"/>
+  <text x="256" y="330" text-anchor="middle" font-family="system-ui, sans-serif" font-size="110" font-weight="900" fill="#F7F7F4">CHOIR</text>
+  <text x="256" y="430" text-anchor="middle" font-family="system-ui, sans-serif" font-size="80" font-weight="700" fill="#C9A227" letter-spacing="10">CUES</text>
+</svg>

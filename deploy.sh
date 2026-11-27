@@ -8,8 +8,8 @@ set -e
 # Default commit message if none provided
 MESSAGE="${1:-Update deployment}"
 
-echo "🔨 Building production bundle..."
-npm run build
+echo "🔨 Building production bundles (Marcação Mestre + Choir Cues)..."
+npm run build:all
 
 echo "📦 Staging changes..."
 git add .
@@ -23,5 +23,6 @@ git push
 echo ""
 echo "✅ Done! GitHub Actions will deploy to:"
 echo "   https://djdaojones.github.io/Marcacao-Mestre/"
+echo "   https://djdaojones.github.io/Marcacao-Mestre/carnarvon/  (Choir Cues)"
 echo ""
 echo "   Check status: https://github.com/djDAOjones/Marcacao-Mestre/actions"

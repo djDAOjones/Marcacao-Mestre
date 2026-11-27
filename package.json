@@ -5,12 +5,16 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:carnarvon": "vite --mode carnarvon",
     "build": "tsc -b && vite build",
+    "build:carnarvon": "tsc -b && vite build --mode carnarvon",
+    "build:all": "npm run build && vite build --mode carnarvon",
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
     "preview": "vite preview",
-    "deploy": "npm run build && gh-pages -d dist"
+    "preview:carnarvon": "vite preview --mode carnarvon",
+    "deploy": "npm run build:all && gh-pages -d dist"
   },
   "dependencies": {
     "dexie": "^4.0.8",

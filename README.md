@@ -58,6 +58,15 @@ no backend.
 - Build: `npm run build` → `dist/`
 - Preview: `npm run preview`
 
+### Carnarvon Choir Concert Cues (second app, same codebase)
+
+A simple backing-track player for a school Christmas show: four song
+buttons, Pause/Resume and Stop, no tempo matching, works offline.
+
+- Dev: `npm run dev:carnarvon` → `http://localhost:5173/Marcacao-Mestre/carnarvon/`
+- Build: `npm run build:carnarvon` → `dist/carnarvon/` (`npm run build:all` builds both)
+- Songs: `variants/carnarvon/public/tracks/` + `src/cue/songs.ts`
+
 ### Key infrastructure
 
 - `src/lib/dualDeckEngine.ts` — singleton audio engine (two decks, scheduler,

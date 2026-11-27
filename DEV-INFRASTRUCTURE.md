@@ -30,9 +30,13 @@ scripts, configuration, or deployment.
 | --- | --- | --- |
 | `dev` | `vite` | Start the dev server (HMR). |
 | `build` | `tsc -b && vite build` | Type-check, then build to `dist/`. |
+| `dev:carnarvon` | `vite --mode carnarvon` | Dev server for the Carnarvon Choir Concert Cues variant. |
+| `build:carnarvon` | `tsc -b && vite build --mode carnarvon` | Build the choir variant to `dist/carnarvon/`. |
+| `build:all` | `npm run build && vite build --mode carnarvon` | Build both apps (what CI deploys). Order matters: the main build empties `dist/`. |
+| `preview:carnarvon` | `vite preview --mode carnarvon` | Serve the choir build at `/Marcacao-Mestre/carnarvon/`. |
 | `lint` | `eslint .` | Lint — but no ESLint config exists yet, so it currently errors / does nothing useful. |
 | `preview` | `vite preview` | Serve the production build locally. |
-| `deploy` | `npm run build && gh-pages -d dist` | Legacy gh-pages publish (GitHub Actions is canonical — see Deployment). |
+| `deploy` | `npm run build:all && gh-pages -d dist` | Legacy gh-pages publish (GitHub Actions is canonical — see Deployment). |
 
 Shell helpers (not npm scripts): `restart-dev.sh`, `rebuild.sh`, `deploy.sh`.
 
@@ -135,11 +139,33 @@ the AGENTS.md "Self-explaining runtime" rule.
 
 ---
 
+## App variants
+
+One codebase builds more than one app, picked by Vite's `--mode`:
+
+| Variant | Mode | Web path | Public folder | Root component |
+| --- | --- | --- | --- | --- |
+| Marcação Mestre | (default) | `/Marcacao-Mestre/` | `public/` | `src/App.tsx` |
+| Carnarvon Choir Concert Cues | `carnarvon` | `/Marcacao-Mestre/carnarvon/` | `variants/carnarvon/public/` | `src/cue/CueApp.tsx` |
+
+- The `VARIANTS` table in `vite.config.ts` sets each variant's base path,
+  public folder, output folder and HTML title; `index.html` uses `%APP_*%`
+  placeholders filled from it. `import.meta.env.VITE_APP_VARIANT` tells
+  `src/main.tsx` which root component to render.
+- Each variant has its own `manifest.json`, `sw.js` and icon in its public
+  folder. Both apps share one web origin, so storage names must differ
+  (choir: `carnarvon-theme`, `carnarvon-tracks-v*`, `carnarvon-shell-v*`).
+- Choir tracks: `variants/carnarvon/public/tracks/`, listed in
+  `src/cue/songs.ts`. Changing a track → bump `TRACKS_VERSION` there.
+
+---
+
 ## Deployment
 
-- **Target:** GitHub Pages — `https://djdaojones.github.io/Marcacao-Mestre/`.
+- **Target:** GitHub Pages — `https://djdaojones.github.io/Marcacao-Mestre/`
+  (choir variant at `…/Marcacao-Mestre/carnarvon/`).
 - **Canonical pipeline:** a push to `main` triggers
-  `.github/workflows/deploy.yml` (Node 20 → `npm ci` → `npm run build` →
+  `.github/workflows/deploy.yml` (Node 20 → `npm ci` → `npm run build:all` →
   upload `dist/` → deploy). `./deploy.sh "message"` builds, commits, and
   pushes to trigger it.
 - **Legacy/alternative:** `npm run deploy` publishes `dist/` via `gh-pages`.

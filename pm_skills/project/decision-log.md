@@ -10,6 +10,29 @@
      never paste an entry's prose into those files. -->
 <!-- Append-only: when archiving, move entries verbatim. Never rewrite. -->
 
+## 2026-11-27 — Carnarvon Choir Concert Cues as a build variant
+
+**Decision:** Added a second app, Carnarvon Choir Concert Cues, built from this
+repo with `vite --mode carnarvon` and deployed at `/Marcacao-Mestre/carnarvon/`.
+It has its own root component (`src/cue/CueApp.tsx`) and a minimal playback
+hook on one `<audio>` element: tap a song to play from the top, Pause/Resume,
+Stop (short fade where the browser allows volume changes), never auto-advance.
+Tracks ship as static MP3s, saved by the app in Cache Storage and played from
+blob URLs, so it runs offline after one visit.
+
+**Rationale:** A school show needs predictable play/pause, not beat-matching;
+the dual-deck engine needs MIDI beat maps and adds risk for no benefit here.
+A build variant keeps one codebase (shared tooling, theme tokens, logger,
+hooks) without a long-lived fork. Blob URLs avoid Safari's range-request
+problems with media served from a service worker.
+
+**Alternatives considered:** Git branch fork — rejected (drift). Runtime mode
+switch in `App.tsx` — rejected (tangles the DJ engine with cue logic). Fake
+MIDI beat maps to reuse the ZIP loader — rejected (invented data). A separate
+repo/Pages site — unnecessary; a subpath on the existing site works.
+
+**Link:** DEV-INFRASTRUCTURE.md → App variants.
+
 ## 2026-06-14 — Code-quality hardening: logger, diagnostics, ESLint, Vitest (MM-1/2/3)
 
 **Decision:** Shipped MM-2 (one structured logger, `src/lib/logger.ts`, with a

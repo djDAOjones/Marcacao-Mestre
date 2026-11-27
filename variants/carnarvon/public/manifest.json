@@ -1,0 +1,21 @@
+{
+  "name": "Carnarvon Choir Concert Cues",
+  "short_name": "Choir Cues",
+  "description": "Backing-track cue player for the Carnarvon choir Christmas show",
+  "start_url": "/Marcacao-Mestre/carnarvon/",
+  "scope": "/Marcacao-Mestre/carnarvon/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#111111",
+  "theme_color": "#6D213C",
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["music"],
+  "lang": "en"
+}

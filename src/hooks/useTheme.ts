@@ -2,12 +2,16 @@ import { useState, useEffect, useCallback } from 'react';
 
 export type Theme = 'light' | 'dark';
 
-const STORAGE_KEY = 'marcacao-theme';
+const DEFAULT_STORAGE_KEY = 'marcacao-theme';
 
-export function useTheme() {
+/**
+ * Light/dark theme, remembered in localStorage.
+ * App variants share one web origin, so each passes its own storage key.
+ */
+export function useTheme(storageKey: string = DEFAULT_STORAGE_KEY, defaultTheme: Theme = 'light') {
   const [theme, setThemeState] = useState<Theme>(() => {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    return stored === 'dark' ? 'dark' : 'light';
+    const stored = localStorage.getItem(storageKey);
+    return stored === 'dark' || stored === 'light' ? stored : defaultTheme;
   });
 
   useEffect(() => {
@@ -17,8 +21,8 @@ export function useTheme() {
     } else {
       root.classList.remove('dark');
     }
-    localStorage.setItem(STORAGE_KEY, theme);
-  }, [theme]);
+    localStorage.setItem(storageKey, theme);
+  }, [theme, storageKey]);
 
   const toggleTheme = useCallback(() => {
     setThemeState(prev => (prev === 'light' ? 'dark' : 'light'));

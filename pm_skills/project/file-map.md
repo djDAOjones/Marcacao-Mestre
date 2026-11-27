@@ -9,7 +9,9 @@
 ## Entry point
 
 - `index.html` — HTML shell; mounts `#root`.
-- `src/main.tsx` — React root; renders `App`, registers the service worker.
+- `src/main.tsx` — React root; renders `App` or `CueApp` per build variant,
+  registers the service worker.
+- `vite.config.ts` — build config + `VARIANTS` table (one codebase, several apps).
 - `src/App.tsx` — root component; wires UI to `dualDeckEngine`, polls
   transport state, owns settings + session persistence wiring.
 
@@ -42,7 +44,16 @@
 - `src/components/ResolutionWarning.tsx` — min-resolution / orientation notice.
 - `src/components/DiagnosticsButton.tsx` — dev-only redacted copy-diagnostics control.
 - `src/hooks/useMultiClick.ts` — single/double/triple click detection.
-- `src/hooks/useTheme.ts` — light/dark theme toggle.
+- `src/hooks/useTheme.ts` — light/dark theme toggle (per-variant storage key).
+
+## Carnarvon Choir Concert Cues variant
+
+- `src/cue/CueApp.tsx` — one-screen choir cue player UI (song buttons, Pause/Stop).
+- `src/cue/useCuePlayer.ts` — single `<audio>` playback hook; no tempo/beat logic.
+- `src/cue/trackCache.ts` — offline track store (Cache Storage → blob URLs).
+- `src/cue/cueLogic.ts` — pure helpers (time format, up-next, key mapping).
+- `src/cue/songs.ts` — the setlist + `TRACKS_VERSION`.
+- `variants/carnarvon/public/` — choir manifest, `sw.js`, icon, `tracks/*.mp3`.
 
 ## Styles and tokens
 

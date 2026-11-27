@@ -30,8 +30,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build
-        run: npm run build
+      - name: Build (Marcação Mestre + Carnarvon Choir Concert Cues)
+        run: npm run build:all
 
       - name: Setup Pages
         uses: actions/configure-pages@v4
